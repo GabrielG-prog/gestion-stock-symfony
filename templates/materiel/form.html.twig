@@ -1,0 +1,128 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ isEdit ? 'Modifier' : 'Ajouter' }} un matériel{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="bi bi-{{ isEdit ? 'pencil' : 'plus-circle' }}"></i>
+                        {{ isEdit ? 'Modifier' : 'Ajouter' }} un matériel
+                    </h3>
+                </div>
+                <div class="card-body">
+                    {% for message in app.flashes('error') %}
+                        <div class="alert alert-danger">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+
+                    {{ form_start(form) }}
+                    
+                    <div class="mb-3">
+                        {{ form_label(form.nom) }}
+                        {{ form_widget(form.nom) }}
+                        {{ form_errors(form.nom) }}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form_label(form.prixHT) }}
+                            {{ form_widget(form.prixHT) }}
+                            {{ form_errors(form.prixHT) }}
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            {{ form_label(form.tva) }}
+                            {{ form_widget(form.tva) }}
+                            {{ form_errors(form.tva) }}
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            {{ form_label(form.prixTTC) }}
+                            {{ form_widget(form.prixTTC) }}
+                            {{ form_errors(form.prixTTC) }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form_label(form.quantite) }}
+                        {{ form_widget(form.quantite) }}
+                        {{ form_errors(form.quantite) }}
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{{ path('app_materiel') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Retour à la liste
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-save"></i> {{ isEdit ? 'Modifier' : 'Ajouter' }}
+                        </button>
+                    </div>
+
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            // Données des TVA
+            let tvaData = {};
+            
+            // Chargement des valeurs de TVA
+            $('#tva option').each(function() {
+                const tvaId = $(this).val();
+                if (tvaId) {
+                    $.ajax({
+                        url: '{{ path('app_materiel_get_tva', {id: '__ID__'}) }}'.replace('__ID__', tvaId),
+                        type: 'GET',
+                        async: false,
+                        success: function(data) {
+                            tvaData[tvaId] = data.valeur;
+                        }
+                    });
+                }
+            });
+
+            // Fonction pour obtenir la valeur de la TVA sélectionnée
+            function getTvaValeur() {
+                const tvaId = $('#tva').val();
+                return tvaData[tvaId] || 0;
+            }
+
+            // Calcul du prix TTC à partir du prix HT
+            $('#prixHT, #tva').on('input change', function() {
+                const prixHT = parseFloat($('#prixHT').val()) || 0;
+                const tvaValeur = getTvaValeur();
+                const prixTTC = prixHT * (1 + tvaValeur);
+                $('#prixTTC').val(prixTTC.toFixed(2));
+            });
+
+            // Calcul du prix HT à partir du prix TTC
+            $('#prixTTC').on('input', function() {
+                const prixTTC = parseFloat($('#prixTTC').val()) || 0;
+                const tvaValeur = getTvaValeur();
+                if (tvaValeur > 0) {
+                    const prixHT = prixTTC / (1 + tvaValeur);
+                    $('#prixHT').val(prixHT.toFixed(2));
+                }
+            });
+        });
+    </script>
+{% endblock %}

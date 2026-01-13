@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 12px; }
+        .header { text-align: center; font-size: 18px; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+    </style>
+</head>
+<body>
+    <div class="header">Détail du matériel – {{ materiel.nom }}</div>
+
+    <table>
+        <tr><th>ID</th><td>{{ materiel.id }}</td></tr>
+        <tr><th>Nom</th><td>{{ materiel.nom }}</td></tr>
+        <tr><th>Prix HT</th><td>{{ materiel.prixHT }}</td></tr>
+        <tr><th>TVA</th><td>{{ materiel.tva }}</td></tr>
+        <tr><th>Prix TTC</th><td>{{ materiel.prixTTC }}</td></tr>
+        <tr><th>Quantité</th><td>{{ materiel.quantite }}</td></tr>
+        <tr><th>Date de création</th><td>{{ materiel.dateCreation }}</td></tr>
+    </table>
+</body>
+</html>

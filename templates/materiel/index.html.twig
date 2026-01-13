@@ -1,0 +1,269 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Liste du matériel{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        .btn-decrementer:disabled {
+            cursor: not-allowed;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Liste du matériel</h1>
+        <a href="{{ path('app_materiel_new') }}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Ajouter un matériel
+        </a>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endfor %}
+    
+    <div class="table-responsive">
+        <table id="materielTable" class="table table-striped table-bordered" style="width:100%">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nom</th>
+                    <th>Prix HT</th>
+                    <th>TVA</th>
+                    <th>Prix TTC</th>
+                    <th>Quantité</th>
+                    <th>Date de création</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Les données seront chargées via AJAX -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal pour afficher les détails -->
+<div class="modal fade" id="materielModal" tabindex="-1" aria-labelledby="materielModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="materielModalLabel">Détails du matériel</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="materielDetails">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="#" id="btnPdfMateriel" data-url-template="{{ path('app_materiel_pdf', {'id': '__ID__'}) }}" class="btn btn-danger btn-sm" target="_blank">
+                    <i class="bi bi-file-earmark-pdf"></i> Télécharger PDF
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            // Initialisation du DataTable
+            var table = $('#materielTable').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: '{{ path('app_materiel_datatable') }}',
+                    type: 'POST'
+                },
+                columns: [
+                    { data: 'id' },
+                    { data: 'nom' },
+                    { data: 'prixHT' },
+                    { data: 'tva' },
+                    { data: 'prixTTC' },
+                    { data: 'quantite' },
+                    { data: 'dateCreation' },
+                    { 
+                        data: 'actions',
+                        orderable: false,
+                        searchable: false
+                    }
+                ],
+                language: {
+                    processing: "Traitement en cours...",
+                    search: "Rechercher :",
+                    lengthMenu: "Afficher _MENU_ éléments",
+                    info: "Affichage de l'élément _START_ à _END_ sur _TOTAL_ éléments",
+                    infoEmpty: "Affichage de l'élément 0 à 0 sur 0 élément",
+                    infoFiltered: "(filtré de _MAX_ éléments au total)",
+                    loadingRecords: "Chargement en cours...",
+                    zeroRecords: "Aucun élément à afficher",
+                    emptyTable: "Aucune donnée disponible dans le tableau",
+                    paginate: {
+                        first: "Premier",
+                        previous: "Précédent",
+                        next: "Suivant",
+                        last: "Dernier"
+                    }
+                },
+                pageLength: 10,
+                order: [[0, 'asc']]
+            });
+
+            // Gestionnaire de clic sur le bouton "Voir"
+            $('#materielTable').on('click', '.btn-voir', function() {
+                var materielId = $(this).data('id');
+                
+                // Afficher le modal
+                var modal = new bootstrap.Modal(document.getElementById('materielModal'));
+                modal.show();
+                
+                // Réinitialiser le contenu avec un loader
+                $('#materielDetails').html(`
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                    </div>
+                `);
+                
+                // Charger les détails via AJAX
+                $.ajax({
+                    url: '{{ path('app_materiel_show', {id: '__ID__'}) }}'.replace('__ID__', materielId),
+                    type: 'GET',
+                    success: function(data) {
+                        $('#materielDetails').html(`
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-primary"><i class="bi bi-info-circle"></i> Informations générales</h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <th width="40%">ID :</th>
+                                            <td>${data.id}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Nom :</th>
+                                            <td><strong>${data.nom}</strong></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Quantité :</th>
+                                            <td><span class="badge bg-info">${data.quantite}</span></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Date de création :</th>
+                                            <td>${data.dateCreation}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-primary"><i class="bi bi-currency-euro"></i> Informations tarifaires</h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <th width="40%">Prix HT :</th>
+                                            <td>${data.prixHT}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>TVA :</th>
+                                            <td>${data.tva} (${data.tauxTva})</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Prix TTC :</th>
+                                            <td><strong class="text-success">${data.prixTTC}</strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        `);
+                        var urlTemplate = $('#btnPdfMateriel').data('url-template');
+                        var pdfUrl = urlTemplate.replace('__ID__', data.id);
+                        $('#btnPdfMateriel').attr('href', pdfUrl);
+                    },
+                    error: function() {
+                        $('#materielDetails').html(`
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle"></i> 
+                                Erreur lors du chargement des détails.
+                            </div>
+                        `);
+                    }
+                });
+            });
+
+            // Gestionnaire de clic sur le bouton "Décrémenter"
+            $('#materielTable').on('click', '.btn-decrementer', function() {
+                var $btn = $(this);
+                var materielId = $btn.data('id');
+                
+                // Désactiver le bouton pendant le traitement
+                $btn.prop('disabled', true);
+                
+                // Confirmation
+                if (!confirm('Voulez-vous vraiment décrémenter la quantité de ce matériel ?')) {
+                    $btn.prop('disabled', false);
+                    return;
+                }
+                
+                // Requête AJAX pour décrémenter
+                $.ajax({
+                    url: '{{ path('app_materiel_decrement', {id: '__ID__'}) }}'.replace('__ID__', materielId),
+                    type: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            // Afficher un message de succès
+                            showAlert('success', response.message);
+                            
+                            // Recharger le tableau
+                            table.ajax.reload(null, false);
+                        } else {
+                            showAlert('danger', response.message);
+                            $btn.prop('disabled', false);
+                        }
+                    },
+                    error: function(xhr) {
+                        var errorMsg = 'Erreur lors de la décrémentation';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMsg = xhr.responseJSON.message;
+                        }
+                        showAlert('danger', errorMsg);
+                        $btn.prop('disabled', false);
+                    }
+                });
+            });
+
+            // Fonction pour afficher les alertes
+            function showAlert(type, message) {
+                var alertHtml = `
+                    <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `;
+                
+                $('.container').prepend(alertHtml);
+                
+                setTimeout(function() {
+                    $('.alert').alert('close');
+                }, 5000);
+            }
+        });
+    </script>
+{% endblock %}
